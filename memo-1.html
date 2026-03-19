@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수정 메모</title>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f2ed;
+  --paper: #fdfcf9;
+  --ink: #2a2420;
+  --ink-light: #7a6e68;
+  --ink-faint: #c4b8b0;
+  --accent-find: #5a7a5a;
+  --accent-obs: #5a6a8a;
+  --accent-try: #8a6a4a;
+  --line: #e8e0d8;
+  --tag-find-bg: #eef4ee;
+  --tag-obs-bg: #eef0f6;
+  --tag-try-bg: #f6f0ea;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  font-family: 'Noto Sans KR', sans-serif;
+  min-height: 100vh;
+  padding: 0 0 80px;
+  color: var(--ink);
+}
+
+/* 헤더 */
+.header {
+  padding: 36px 24px 20px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.header-title {
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+.header-sub {
+  font-size: 12px;
+  color: var(--ink-light);
+  margin-top: 4px;
+  letter-spacing: 0.5px;
+}
+
+/* 탭 */
+.tabs {
+  display: flex;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 24px;
+  gap: 0;
+  border-bottom: none;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  padding: 10px 18px;
+  font-size: 13px;
+  color: var(--ink-light);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1.5px;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--ink); }
+.tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* 리스트 */
+.list-wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 24px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.entry-card {
+  background: var(--paper);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: box-shadow .15s, border-color .15s;
+}
+.entry-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.07); border-color: var(--ink-faint); }
+
+.card-top { display: flex; align-items: flex-start; gap: 10px; }
+.card-type-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px;
+}
+.dot-발견 { background: var(--accent-find); }
+.dot-관찰 { background: var(--accent-obs); }
+.dot-시도 { background: var(--accent-try); }
+
+.card-title {
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 16px;
+  flex: 1;
+  line-height: 1.5;
+}
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-left: 18px;
+}
+.type-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.badge-발견 { background: var(--tag-find-bg); color: var(--accent-find); }
+.badge-관찰 { background: var(--tag-obs-bg); color: var(--accent-obs); }
+.badge-시도 { background: var(--tag-try-bg); color: var(--accent-try); }
+.card-date { font-size: 11px; color: var(--ink-faint); }
+.card-comment-count { font-size: 11px; color: var(--ink-faint); }
+
+/* 빈 상태 */
+.empty-state {
+  text-align: center;
+  padding: 60px 0;
+  color: var(--ink-faint);
+  font-size: 14px;
+}
+
+/* 플로팅 버튼 */
+.fab {
+  position: fixed;
+  bottom: 16px;
+  right: 50%;
+  transform: translateX(50%);
+  background: var(--ink);
+  color: #fff;
+  border: none;
+  border-radius: 24px;
+  padding: 13px 28px;
+  font-size: 14px;
+  font-family: 'Noto Sans KR', sans-serif;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  transition: transform .15s, box-shadow .15s;
+  z-index: 100;
+}
+.fab:hover { transform: translateX(50%) translateY(-2px); box-shadow: 0 6px 24px rgba(0,0,0,0.25); }
+
+/* 모달 오버레이 */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(42,36,32,0.4);
+  z-index: 200;
+  align-items: flex-end;
+  justify-content: center;
+}
+.overlay.open { display: flex; }
+
+/* 바텀시트 */
+.sheet {
+  background: var(--paper);
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 640px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 24px 24px 40px;
+  animation: slideUp .25s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.sheet-handle {
+  width: 36px; height: 4px;
+  background: var(--ink-faint);
+  border-radius: 2px;
+  margin: 0 auto 20px;
+}
+.sheet-title {
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 20px;
+  margin-bottom: 20px;
+}
+
+/* 폼 */
+.type-select-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.type-btn {
+  flex: 1;
+  padding: 8px 4px;
+  border-radius: 8px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all .15s;
+  color: var(--ink-light);
+}
+.type-btn.sel-발견 { background: var(--tag-find-bg); border-color: var(--accent-find); color: var(--accent-find); font-weight: 500; }
+.type-btn.sel-관찰 { background: var(--tag-obs-bg); border-color: var(--accent-obs); color: var(--accent-obs); font-weight: 500; }
+.type-btn.sel-시도 { background: var(--tag-try-bg); border-color: var(--accent-try); color: var(--accent-try); font-weight: 500; }
+
+.form-label { font-size: 11px; color: var(--ink-light); margin-bottom: 6px; letter-spacing: 0.5px; }
+.form-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid var(--line);
+  padding: 8px 0;
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 17px;
+  color: var(--ink);
+  outline: none;
+  margin-bottom: 18px;
+}
+.form-input:focus { border-bottom-color: var(--ink); }
+.form-input::placeholder { color: var(--ink-faint); }
+.form-textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid var(--line);
+  padding: 8px 0;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+  resize: none;
+  min-height: 80px;
+  margin-bottom: 20px;
+  line-height: 1.7;
+}
+.form-textarea:focus { border-bottom-color: var(--ink); }
+.form-textarea::placeholder { color: var(--ink-faint); }
+
+.form-btns { display: flex; gap: 10px; justify-content: flex-end; }
+.btn-cancel {
+  background: none; border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 20px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px; color: var(--ink-light); cursor: pointer;
+}
+.btn-cancel:hover { background: var(--bg); }
+.btn-save {
+  background: var(--ink); color: #fff;
+  border: none; border-radius: 8px;
+  padding: 9px 24px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px; cursor: pointer;
+}
+.btn-save:hover { opacity: 0.85; }
+
+/* 상세 뷰 */
+.detail-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 300;
+  overflow-y: auto;
+}
+.detail-overlay.open { display: block; }
+
+.detail-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px 24px 80px;
+}
+.detail-back {
+  display: flex; align-items: center; gap: 6px;
+  background: none; border: none;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px; color: var(--ink-light);
+  cursor: pointer; padding: 8px 0; margin-bottom: 16px;
+}
+.detail-back:hover { color: var(--ink); }
+
+.detail-type-badge {
+  display: inline-block;
+  font-size: 11px; padding: 3px 10px;
+  border-radius: 10px; font-weight: 500;
+  margin-bottom: 12px;
+}
+.detail-title {
+  font-family: 'Nanum Myeongjo', serif;
+  font-size: 24px; line-height: 1.5;
+  margin-bottom: 8px;
+}
+.detail-date { font-size: 12px; color: var(--ink-faint); margin-bottom: 20px; }
+.detail-body {
+  font-size: 15px; line-height: 1.85;
+  color: var(--ink);
+  white-space: pre-wrap;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  min-height: 40px;
+}
+.detail-body.empty { color: var(--ink-faint); font-size: 13px; }
+
+/* 액션 버튼들 */
+.detail-actions {
+  display: flex; gap: 8px;
+  margin: 16px 0 28px;
+  justify-content: flex-end;
+}
+.action-btn {
+  background: none; border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 16px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px; color: var(--ink-light); cursor: pointer;
+}
+.action-btn:hover { background: var(--bg); }
+.action-btn.del { color: #c06060; border-color: #e0c0c0; }
+.action-btn.del:hover { background: #fdf0f0; }
+
+/* 덧붙이기 */
+.comments-title {
+  font-size: 12px; font-weight: 500;
+  color: var(--ink-light); letter-spacing: 0.5px;
+  margin-bottom: 14px;
+}
+.comment-item {
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--line);
+  position: relative;
+}
+.comment-date { font-size: 11px; color: var(--ink-faint); margin-bottom: 5px; }
+.comment-body { font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+.comment-del {
+  position: absolute; top: 12px; right: 0;
+  background: none; border: none;
+  font-size: 12px; color: var(--ink-faint);
+  cursor: pointer; opacity: 0;
+  transition: opacity .15s;
+}
+.comment-item:hover .comment-del { opacity: 1; }
+.comment-del:hover { color: #c06060; }
+
+.comment-form { margin-top: 16px; }
+.comment-input {
+  width: 100%;
+  background: transparent;
+  border: none; border-bottom: 1.5px solid var(--line);
+  padding: 8px 0;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px; color: var(--ink);
+  outline: none; resize: none;
+  min-height: 60px; line-height: 1.7;
+}
+.comment-input:focus { border-bottom-color: var(--ink); }
+.comment-input::placeholder { color: var(--ink-faint); }
+.comment-submit {
+  margin-top: 10px;
+  background: none; border: 1px solid var(--ink-faint);
+  border-radius: 8px; padding: 7px 18px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px; color: var(--ink-light); cursor: pointer;
+  float: right;
+}
+.comment-submit:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* 상단 저장/불러오기 */
+.top-btns {
+  display: flex; gap: 8px;
+  max-width: 640px; margin: 0 auto;
+  padding: 0 24px 0;
+  justify-content: flex-end;
+}
+.top-btn {
+  background: none; border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 14px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px; color: var(--ink-light); cursor: pointer;
+}
+.top-btn:hover { background: var(--paper); }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">수정 메모 📝</div>
+  <div class="header-sub">앱 수정사항 적어두는 공간</div>
+</div>
+
+<div class="top-btns">
+  <button class="top-btn" id="save-btn">💾 저장</button>
+  <button class="top-btn" id="load-btn">📂 불러오기</button>
+  <input type="file" id="file-input" accept=".json" class="hidden">
+</div>
+
+<div style="max-width:640px;margin:0 auto;padding:0 24px 0;display:flex;align-items:center;justify-content:space-between;">
+  <div class="tabs" id="tabs-wrap" style="border-bottom:none;flex:1;padding:0;"></div>
+  <button id="manage-tabs-btn" style="background:none;border:none;font-size:12px;color:var(--ink-faint);cursor:pointer;padding:8px 4px;white-space:nowrap;flex-shrink:0;">탭 편집</button>
+</div>
+<div style="max-width:640px;margin:0 auto;border-bottom:1.5px solid var(--line);"></div>
+
+<div class="list-wrap" id="list-wrap"></div>
+
+<button class="fab" id="write-btn">+ 작성하기</button>
+
+<!-- 작성/수정 모달 -->
+<div class="overlay" id="write-overlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="sheet-title">새 기록</div>
+    <div class="type-select-row" id="type-select-row"></div>
+    <div class="form-label">제목</div>
+    <input class="form-input" id="form-title" placeholder="제목을 입력해요" />
+    <div class="form-label">내용 <span style="color:var(--ink-faint);font-size:10px;">선택사항</span></div>
+    <textarea class="form-textarea" id="form-body" placeholder="내용을 입력해요 (선택)"></textarea>
+    <div class="form-btns">
+      <button class="btn-cancel" id="form-cancel">취소</button>
+      <button class="btn-save" id="form-save">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 탭 관리 오버레이 -->
+<div class="overlay" id="tabs-overlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">탭 편집</div>
+    <div id="tabs-edit-list" style="margin-bottom:16px;display:flex;flex-direction:column;gap:8px;"></div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input id="new-tab-input" placeholder="새 탭 이름..." style="flex:1;background:transparent;border:none;border-bottom:1.5px solid var(--line);padding:7px 0;font-family:'Noto Sans KR',sans-serif;font-size:14px;color:var(--ink);outline:none;"/>
+      <button id="new-tab-btn" style="background:var(--ink);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-family:'Noto Sans KR',sans-serif;font-size:13px;cursor:pointer;">추가</button>
+    </div>
+    <div style="margin-top:20px;text-align:right;">
+      <button id="tabs-overlay-close" style="background:none;border:1px solid var(--line);border-radius:8px;padding:8px 18px;font-family:'Noto Sans KR',sans-serif;font-size:13px;color:var(--ink-light);cursor:pointer;">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 상세 뷰 -->
+<div class="detail-overlay" id="detail-overlay">
+  <div class="detail-inner">
+    <button class="detail-back" id="detail-back">← 목록으로</button>
+    <div class="detail-type-badge" id="detail-badge"></div>
+    <div class="detail-title" id="detail-title"></div>
+    <div class="detail-date" id="detail-date"></div>
+    <div class="detail-body" id="detail-body"></div>
+    <div class="detail-actions">
+      <button class="action-btn" id="detail-edit">수정</button>
+      <button class="action-btn del" id="detail-del">삭제</button>
+    </div>
+    <div class="comments-title">덧붙이기</div>
+    <div id="comments-list"></div>
+    <div class="comment-form">
+      <textarea class="comment-input" id="comment-input" placeholder="덧붙이고 싶은 말을 적어요..."></textarea>
+      <button class="comment-submit" id="comment-submit">추가</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var entries = [];
+  var idCounter = 1;
+  var currentTab = 'all';
+  var editingId = null;
+  var selectedType = '';
+  var viewingId = null;
+  var customTabs = ['루틴앱','독서앱','발견일지','타로앱'];
+
+  function pad(n){ return n < 10 ? '0'+n : String(n); }
+  function formatDate(ts){
+    var d = new Date(ts);
+    return d.getFullYear()+'년 '+pad(d.getMonth()+1)+'월 '+pad(d.getDate())+'일 '+pad(d.getHours())+':'+pad(d.getMinutes());
+  }
+  function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  // 탭 렌더
+  function renderTabs(){
+    var wrap = document.getElementById('tabs-wrap');
+    var html = '<div class="tab'+(currentTab==='all'?' active':'')+'" data-tab="all">전체</div>';
+    customTabs.forEach(function(t){
+      html += '<div class="tab'+(currentTab===t?' active':'')+'" data-tab="'+escHtml(t)+'">'+escHtml(t)+'</div>';
+    });
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('.tab').forEach(function(tab){
+      tab.addEventListener('click', function(){
+        currentTab = this.getAttribute('data-tab');
+        renderTabs(); renderList();
+      });
+    });
+    // 타입 선택 버튼도 업데이트
+    renderTypeSelectRow();
+  }
+
+  function renderTypeSelectRow(){
+    var row = document.getElementById('type-select-row');
+    if(!row) return;
+    if(customTabs.length === 0){ row.innerHTML=''; return; }
+    var html = '';
+    customTabs.forEach(function(t){
+      var sel = selectedType === t;
+      html += '<button class="type-btn'+(sel?' sel-커스텀':'')+'" data-type="'+escHtml(t)+'" style="'+(sel?'background:var(--ink);color:#fff;border-color:var(--ink);':'')+'">'+escHtml(t)+'</button>';
+    });
+    row.innerHTML = html;
+    row.querySelectorAll('.type-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        selectedType = this.getAttribute('data-type');
+        renderTypeSelectRow();
+      });
+    });
+    if(!selectedType || customTabs.indexOf(selectedType)<0){
+      selectedType = customTabs[0] || '';
+      renderTypeSelectRow();
+    }
+  }
+
+  // 탭 편집
+  document.getElementById('manage-tabs-btn').addEventListener('click', function(){
+    renderTabsEditList();
+    document.getElementById('tabs-overlay').classList.add('open');
+  });
+  document.getElementById('tabs-overlay-close').addEventListener('click', function(){
+    document.getElementById('tabs-overlay').classList.remove('open');
+  });
+
+  function renderTabsEditList(){
+    var list = document.getElementById('tabs-edit-list');
+    if(customTabs.length===0){ list.innerHTML='<div style="font-size:13px;color:var(--ink-faint);">탭이 없어요</div>'; return; }
+    var html='';
+    customTabs.forEach(function(t,i){
+      html+='<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);">'+
+        '<span style="flex:1;font-size:14px;color:var(--ink);">'+escHtml(t)+'</span>'+
+        '<button data-ti="'+i+'" class="tab-del-btn" style="background:none;border:none;font-size:12px;color:var(--ink-faint);cursor:pointer;padding:2px 6px;">✕</button>'+
+      '</div>';
+    });
+    list.innerHTML = html;
+    list.querySelectorAll('.tab-del-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var idx = parseInt(this.getAttribute('data-ti'));
+        customTabs.splice(idx,1);
+        if(currentTab === customTabs[idx]) currentTab='all';
+        autoSave(); renderTabs(); renderTabsEditList(); renderList();
+      });
+    });
+  }
+
+  document.getElementById('new-tab-btn').addEventListener('click', addNewTab);
+  document.getElementById('new-tab-input').addEventListener('keydown', function(e){ if(e.key==='Enter') addNewTab(); });
+  function addNewTab(){
+    var inp = document.getElementById('new-tab-input');
+    var val = inp.value.trim(); if(!val) return;
+    if(customTabs.indexOf(val)<0) customTabs.push(val);
+    inp.value='';
+    autoSave(); renderTabs(); renderTabsEditList();
+  }
+
+  // 리스트 렌더
+  function renderList(){
+    var wrap = document.getElementById('list-wrap');
+    var filtered = currentTab === 'all' ? entries : entries.filter(function(e){ return e.type === currentTab; });
+    if(filtered.length === 0){
+      wrap.innerHTML = '<div class="empty-state">아직 기록이 없어요 🌿</div>';
+      return;
+    }
+    var html = '';
+    for(var i = filtered.length - 1; i >= 0; i--){
+      var e = filtered[i];
+      var commentCount = (e.comments || []).length;
+      html += '<div class="entry-card" data-id="'+e.id+'">' +
+        '<div class="card-top">' +
+          '<div class="card-type-dot dot-'+e.type+'"></div>' +
+          '<div class="card-title">'+escHtml(e.title)+'</div>' +
+        '</div>' +
+        '<div class="card-meta">' +
+          '<span class="type-badge badge-'+e.type+'">'+e.type+'</span>' +
+          '<span class="card-date">'+formatDate(e.createdAt)+'</span>' +
+          (commentCount > 0 ? '<span class="card-comment-count">💬 '+commentCount+'</span>' : '') +
+        '</div>' +
+      '</div>';
+    }
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('.entry-card').forEach(function(card){
+      card.addEventListener('click', function(){
+        openDetail(parseInt(this.getAttribute('data-id')));
+      });
+    });
+  }
+
+  // 상세
+  function openDetail(id){
+    viewingId = id;
+    var e = entries.find(function(x){ return x.id === id; });
+    if(!e) return;
+    var badge = document.getElementById('detail-badge');
+    badge.textContent = e.type;
+    badge.className = 'detail-type-badge badge-'+e.type;
+    document.getElementById('detail-title').textContent = e.title;
+    document.getElementById('detail-date').textContent = formatDate(e.createdAt);
+    var bodyEl = document.getElementById('detail-body');
+    if(e.body && e.body.trim()){
+      bodyEl.textContent = e.body;
+      bodyEl.classList.remove('empty');
+    } else {
+      bodyEl.textContent = '내용 없음';
+      bodyEl.classList.add('empty');
+    }
+    renderComments(e);
+    document.getElementById('comment-input').value = '';
+    document.getElementById('detail-overlay').classList.add('open');
+    window.scrollTo(0,0);
+  }
+
+  function renderComments(e){
+    var list = document.getElementById('comments-list');
+    if(!e.comments || e.comments.length === 0){ list.innerHTML = ''; return; }
+    var html = '';
+    for(var i = 0; i < e.comments.length; i++){
+      var c = e.comments[i];
+      html += '<div class="comment-item" data-cid="'+c.id+'">' +
+        '<div class="comment-date">'+formatDate(c.createdAt)+'</div>' +
+        '<div class="comment-body">'+escHtml(c.body)+'</div>' +
+        '<button class="comment-del" data-cid="'+c.id+'">✕</button>' +
+      '</div>';
+    }
+    list.innerHTML = html;
+    list.querySelectorAll('.comment-del').forEach(function(btn){
+      btn.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        var cid = parseInt(this.getAttribute('data-cid'));
+        var entry = entries.find(function(x){ return x.id === viewingId; });
+        if(!entry) return;
+        entry.comments = entry.comments.filter(function(c){ return c.id !== cid; });
+        renderComments(entry);
+        autoSave();
+      });
+    });
+  }
+
+  document.getElementById('detail-back').addEventListener('click', function(){
+    document.getElementById('detail-overlay').classList.remove('open');
+    viewingId = null;
+  });
+
+  document.getElementById('detail-edit').addEventListener('click', function(){
+    var e = entries.find(function(x){ return x.id === viewingId; });
+    if(!e) return;
+    document.getElementById('detail-overlay').classList.remove('open');
+    openWriteSheet(e);
+  });
+
+  document.getElementById('detail-del').addEventListener('click', function(){
+    if(!confirm('이 기록을 삭제할까요?')) return;
+    entries = entries.filter(function(x){ return x.id !== viewingId; });
+    document.getElementById('detail-overlay').classList.remove('open');
+    viewingId = null;
+    renderList();
+    autoSave();
+  });
+
+  document.getElementById('comment-submit').addEventListener('click', function(){
+    var inp = document.getElementById('comment-input');
+    var text = inp.value.trim();
+    if(!text) return;
+    var entry = entries.find(function(x){ return x.id === viewingId; });
+    if(!entry) return;
+    if(!entry.comments) entry.comments = [];
+    entry.comments.push({ id: idCounter++, body: text, createdAt: Date.now() });
+    inp.value = '';
+    renderComments(entry);
+    autoSave();
+  });
+
+  // 작성 시트
+  function openWriteSheet(editEntry){
+    editingId = editEntry ? editEntry.id : null;
+    selectedType = editEntry ? editEntry.type : (customTabs[0]||'');
+    document.getElementById('sheet-title').textContent = editEntry ? '기록 수정' : '새 기록';
+    document.getElementById('form-title').value = editEntry ? editEntry.title : '';
+    document.getElementById('form-body').value = editEntry ? (editEntry.body || '') : '';
+    renderTypeSelectRow();
+    document.getElementById('write-overlay').classList.add('open');
+  }
+
+
+
+  document.getElementById('write-btn').addEventListener('click', function(){ openWriteSheet(null); });
+
+  document.getElementById('form-cancel').addEventListener('click', function(){
+    document.getElementById('write-overlay').classList.remove('open');
+  });
+
+  document.getElementById('write-overlay').addEventListener('click', function(e){
+    if(e.target === this) this.classList.remove('open');
+  });
+
+  document.getElementById('form-save').addEventListener('click', function(){
+    var title = document.getElementById('form-title').value.trim();
+    if(!title){ document.getElementById('form-title').focus(); return; }
+    var body = document.getElementById('form-body').value.trim();
+    if(editingId !== null){
+      var e = entries.find(function(x){ return x.id === editingId; });
+      if(e){ e.title = title; e.body = body; e.type = selectedType; }
+    } else {
+      entries.push({ id: idCounter++, type: selectedType, title: title, body: body, createdAt: Date.now(), comments: [] });
+    }
+    document.getElementById('write-overlay').classList.remove('open');
+    editingId = null;
+    renderList();
+    autoSave();
+  });
+
+  // 저장/불러오기
+  function autoSave(){
+    try { localStorage.setItem('memo_data', JSON.stringify({entries: entries, idCounter: idCounter, customTabs: customTabs})); } catch(e){}
+  }
+  function autoLoad(){
+    try {
+      var raw = localStorage.getItem('memo_data');
+      if(!raw) return;
+      var data = JSON.parse(raw);
+      if(data.entries) entries = data.entries;
+      if(data.idCounter) idCounter = data.idCounter;
+      if(data.customTabs) customTabs = data.customTabs;
+    } catch(e){}
+  }
+
+  document.getElementById('save-btn').addEventListener('click', function(){
+    var data = JSON.stringify({entries: entries, idCounter: idCounter, customTabs: customTabs}, null, 2);
+    var blob = new Blob([data], {type: 'application/json'});
+    var now = new Date();
+    var ts = now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate())+'_'+pad(now.getHours())+pad(now.getMinutes());
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '수정메모_'+ts+'.json';
+    a.click();
+  });
+
+  document.getElementById('load-btn').addEventListener('click', function(){
+    document.getElementById('file-input').click();
+  });
+  document.getElementById('file-input').addEventListener('change', function(e){
+    var file = e.target.files[0]; if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      try {
+        var data = JSON.parse(ev.target.result);
+        if(data.entries) entries = data.entries;
+        if(data.idCounter) idCounter = data.idCounter;
+        if(data.customTabs) customTabs = data.customTabs;
+        renderTabs(); renderList();
+        autoSave();
+        alert('불러오기 완료!');
+      } catch(err){ alert('파일을 읽을 수 없어요.'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  autoLoad();
+  renderTabs();
+  renderList();
+})();
+</script>
+</body>
+</html>
